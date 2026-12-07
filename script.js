@@ -96,7 +96,3 @@ moduleTabs.forEach(tab=>tab.addEventListener('click',()=>{
   moduleFolder.style.animation='none';
   requestAnimationFrame(()=>{moduleFolder.style.animation='folder-in .36s ease';});
 }));
-
-const pricingPackages={Start:{old:'€500',windows:['€350','€400','€450','€500'],cta:'ОБРАТИ START'},Pro:{old:'€1000',windows:['€700','€800','€900','€1000'],cta:'ОБРАТИ PRO'},VIP:{old:'€2400',windows:['€1680','€1920','€2160','€2400'],cta:'ОБРАТИ VIP'}};
-const pricePlanTabs=document.querySelectorAll('[data-price-plan]');
-if(pricePlanTabs.length){const planLabel=document.querySelector('#pricing-plan'),oldPrice=document.querySelector('#pricing-old'),currentPrice=document.querySelector('#pricing-current'),cta=document.querySelector('#pricing-cta'),windowPrices=document.querySelectorAll('[data-window-price]');const updatePricing=planName=>{const plan=pricingPackages[planName];planLabel.textContent=planName.toUpperCase();oldPrice.textContent=plan.old;currentPrice.textContent=plan.windows[0];cta.dataset.plan=planName;cta.textContent=plan.cta;windowPrices.forEach((node,index)=>node.textContent=plan.windows[index]);pricePlanTabs.forEach(tab=>tab.classList.toggle('is-active',tab.dataset.pricePlan===planName))};pricePlanTabs.forEach(tab=>tab.addEventListener('click',()=>updatePricing(tab.dataset.pricePlan)));updatePricing('Start')}
