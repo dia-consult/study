@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://study.dia-consulting.com.ua/sitemap.xml
