@@ -15,6 +15,7 @@ const submitLead=form=>{
   const initialText=button?.textContent;
   const data=Object.fromEntries(new FormData(form).entries());
   data.source='study.dia-consulting.com.ua';
+  Object.assign(data,window.diaLeadUtms?.()||{});
   if(button){button.disabled=true;button.textContent='ВІДПРАВЛЯЄМО…';}
   try{
     const transport=document.createElement('form');
