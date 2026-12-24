@@ -3,43 +3,39 @@ const toast=document.querySelector('.toast');
 const packageModal=document.querySelector('#package-modal');
 const packageForm=document.querySelector('#package-form');
 const leadEndpoint='https://script.google.com/macros/s/AKfycbw3IeBcPNJA79zKh6ldD8Fbn5ol4k3qYISO4clhj9a83AjEO7BfWlTDWsReg82Ghq-OBA/exec';
-const leadTransport=document.createElement('iframe');
-leadTransport.name='lead-sheet-transport';
-leadTransport.hidden=true;
-leadTransport.setAttribute('aria-hidden','true');
-document.body.append(leadTransport);
 const closePackageModal=()=>{packageModal.classList.remove('is-open');packageModal.setAttribute('aria-hidden','true');document.body.classList.remove('modal-open');};
 const showToast=()=>{toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),4500);};
-const submitLead=form=>{
+const attempts=new WeakMap();
+const busyForms=new WeakSet();
+const submitLead=async form=>{
+  if(busyForms.has(form)||!form.reportValidity())return false;
   const button=form.querySelector('button[type="submit"]');
   const initialText=button?.textContent;
   const data=Object.fromEntries(new FormData(form).entries());
   data.source='study.dia-consulting.com.ua';
   Object.assign(data,window.diaLeadUtms?.()||{});
+  data.campaign='architect-study';
+  const fingerprint=JSON.stringify(data);
+  let attempt=attempts.get(form);
+  if(!attempt||attempt.fingerprint!==fingerprint){attempt={fingerprint,id:crypto.randomUUID()};attempts.set(form,attempt);}
+  data.requestId=attempt.id;
+  busyForms.add(form);
   if(button){button.disabled=true;button.textContent='ВІДПРАВЛЯЄМО…';}
   try{
-    const transport=document.createElement('form');
-    transport.method='POST';
-    transport.action=leadEndpoint;
-    transport.target=leadTransport.name;
-    Object.entries(data).forEach(([name,value])=>{
-      const input=document.createElement('input');
-      input.type='hidden';
-      input.name=name;
-      input.value=value;
-      transport.append(input);
-    });
-    document.body.append(transport);
-    transport.submit();
-    transport.remove();
+    const response=await fetch(leadEndpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data),signal:AbortSignal.timeout(45000)});
+    const ack=await response.json();
+    if(!response.ok||ack.ok!==true||ack.requestId!==attempt.id)throw Error('unconfirmed_receipt');
+    try{window.diaMetaLead?.('Arkhitektor prodazhiv 2.0',attempt.id);}catch{}
+    attempts.delete(form);
     form.reset();
     showToast();
     return true;
   }catch(error){
-    console.error('Lead submission failed',error);
-    window.alert('Не вдалося надіслати заявку. Спробуйте ще раз.');
+    console.error('Study lead delivery not confirmed');
+    window.alert('Не вдалося підтвердити надсилання заявки. Спробуйте ще раз — ваші дані залишились у формі.');
     return false;
   }finally{
+    busyForms.delete(form);
     if(button){button.disabled=false;button.textContent=initialText;}
   }
 };
@@ -47,7 +43,7 @@ document.querySelectorAll('[data-plan]').forEach(link=>link.addEventListener('cl
 document.querySelectorAll('[data-modal-close]').forEach(button=>button.addEventListener('click',closePackageModal));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&packageModal.classList.contains('is-open'))closePackageModal();});
 form.addEventListener('submit',event=>{event.preventDefault();submitLead(form);});
-packageForm.addEventListener('submit',event=>{event.preventDefault();if(submitLead(packageForm))closePackageModal();});
+packageForm.addEventListener('submit',async event=>{event.preventDefault();if(await submitLead(packageForm))closePackageModal();});
 
 const modules=[
   {title:'Вступний урок',category:'СТАРТ',lessons:['Практика 1. Правила проходження Школи продажів.','Практика 2. Формування наміру на програму та постановка цілей.','Практика 3. Дії для підсилення ефективності продажів і показники для вимірювання динаміки програми.','Навчання → впровадження → зворотний зв’язок → корекція → результат.'],homework:'Чекліст: правила, практики та приклади дій.\n1. Прописати й оцифрувати ціль на програму.\n2. Сформувати 30 гіпотез для досягнення цілі — конкретних дій із відмітками виконання.\n3. Упровадити ключові випереджувальні та запізнілі показники для відстеження динаміки проходження курсу.'},
